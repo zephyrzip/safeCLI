@@ -1,7 +1,10 @@
+from vault import initialize_vault, list_secrets
+
 def main():
-    print("🔒 Welcome to safeCLI! Your secrets are safe here.")
+    initialize_vault()
+    secrets = list_secrets()
+    print(f"Vault initialized. Secrets found: {len(secrets)}")
 
 
 if __name__ == "__main__":
     main()
-    
