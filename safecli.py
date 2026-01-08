@@ -1,11 +1,8 @@
-from vault import initialize_vault, secret_path
 from auth import setup_master_password, verify_master_password, _parse_meta
-from crypto_utils import encrypt_data
-from secret_model import create_secret, serialize_secret
+from crypto_utils import decrypt_data, encrypt_data
 from input_utils import masked_input
-from vault import list_secret_names, secret_path
-from crypto_utils import decrypt_data
-from secret_model import deserialize_secret
+from secret_model import create_secret, deserialize_secret, serialize_secret
+from vault import delete_secret,initialize_vault, list_secret_names, secret_path
 
 def print_menu():
     print("\nsafeCLI")
@@ -13,7 +10,8 @@ def print_menu():
     print("1. Add new secret")
     print("2. View secret")
     print("3. List secrets")
-    print("4. Exit")
+    print("4. Delete secret")
+    print("5. Exit")
 
 def add_secret_flow(key):
     name = input("Secret name: ").strip()
@@ -71,6 +69,29 @@ def list_secrets_flow():
     for s in secrets:
         print(f" - {s}")
 
+def delete_secret_flow(name: str):
+    try:
+        confirm = input(
+            f"Are you sure you want to permanently delete '{name}'? (y/N): "
+        ).strip().lower()
+
+        if confirm != "y":
+            print("ℹ️ Deletion cancelled.")
+            return
+
+        try:
+            print("🔐 Please verify your master password to proceed.")
+            verify_master_password()
+        except ValueError as e:
+            print(str(e))
+            print("❌ Deletion aborted.")
+            return
+
+        delete_secret(name)
+        print(f"🗑️ Secret '{name}' deleted successfully.")
+
+    except FileNotFoundError as e:
+        print(f"❌ {e}")
 
 def main():
     initialize_vault()
@@ -94,6 +115,9 @@ def main():
             elif choice == "3":
                 list_secrets_flow()
             elif choice == "4":
+                name = input("Enter the name of the secret to delete: ").strip()
+                delete_secret_flow(name)
+            elif choice == "5":
                 print("👋 Exiting safeCLI.")
                 break
             else:

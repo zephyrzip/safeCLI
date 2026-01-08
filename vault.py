@@ -33,3 +33,15 @@ def list_secret_names():
     Return a list of secret names without extension.
     """
     return [p.stem for p in list_secrets()]
+
+def delete_secret(name: str):
+    """
+    Delete a secret file by name.
+    Raises FileNotFoundError if the secret does not exist.
+    """
+    path = secret_path(name)
+
+    if not path.exists():
+        raise FileNotFoundError(f"No secret named '{name}' found.")
+
+    path.unlink()
