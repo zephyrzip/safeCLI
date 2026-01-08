@@ -20,3 +20,16 @@ def list_secrets():
     Return a sorted list of all secret files.
     """
     return sorted(DATA_DIR.glob("*.scv"))
+
+def secret_path(name: str) -> Path:
+    """
+    Return the file path for a given secret name.
+    """
+    safe_name = name.replace(" ", "_").lower()
+    return DATA_DIR / f"{safe_name}.scv"
+
+def list_secret_names():
+    """
+    Return a list of secret names without extension.
+    """
+    return [p.stem for p in list_secrets()]
