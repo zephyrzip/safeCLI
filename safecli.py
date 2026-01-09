@@ -1,5 +1,7 @@
+from random import choice
 from auth import setup_master_password, verify_master_password, _parse_meta
 from crypto_utils import decrypt_data, encrypt_data
+from errors import SecretError
 from input_utils import masked_input
 from secret_model import create_secret, deserialize_secret, serialize_secret
 from vault import delete_secret,initialize_vault, list_secret_names, secret_path, update_secret
@@ -48,9 +50,16 @@ def view_secret_flow(key):
         print("❌ Secret not found.")
         return
 
-    encrypted = secret_path(choice).read_bytes()
-    plaintext = decrypt_data(key, encrypted)
-    secret = deserialize_secret(plaintext)
+    from errors import SecretError
+
+    try:
+        encrypted = secret_path(choice).read_bytes()
+        plaintext = decrypt_data(key, encrypted)
+        secret = deserialize_secret(plaintext)
+    except SecretError as e:
+        print(f"❌ {e}")
+        return
+
 
     print("\n🔐 Secret Details")
     print("-" * 20)
@@ -113,7 +122,6 @@ def update_secret_flow(key):
         return
 
     try:
-        # Load & decrypt existing secret
         encrypted = secret_path(name).read_bytes()
         plaintext = decrypt_data(key, encrypted)
         secret = deserialize_secret(plaintext)
@@ -121,10 +129,11 @@ def update_secret_flow(key):
         print("\nPress Enter to keep existing value.\n")
 
         new_username = input(f"Username [{secret['username']}]: ").strip()
-        new_password = masked_input("Password [hidden]: ").strip()
+        new_password = masked_input(
+            "New password (leave empty to keep current): "
+        ).strip()
         new_notes = input(f"Notes [{secret['notes']}]: ").strip()
 
-        # Apply updates only if provided
         if new_username:
             secret["username"] = new_username
         if new_password:
@@ -137,15 +146,17 @@ def update_secret_flow(key):
             print("❌ Update cancelled.")
             return
 
-        # Re-encrypt and overwrite
         updated_data = serialize_secret(secret)
         encrypted_updated = encrypt_data(key, updated_data)
         update_secret(name, encrypted_updated)
 
         print(f"✅ Secret '{name}' updated successfully.")
 
-    except Exception as e:
+    except SecretError as e:
         print(f"❌ Failed to update secret: {e}")
+    except (FileNotFoundError, OSError) as e:
+        print(f"❌ File error while updating secret: {e}")
+
 
 
 def main():

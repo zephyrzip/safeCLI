@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from errors import CorruptSecretError
 
 
 def create_secret(name, username, password, notes=""):
@@ -18,4 +19,7 @@ def serialize_secret(secret: dict) -> bytes:
 
 
 def deserialize_secret(data: bytes) -> dict:
-    return json.loads(data.decode("utf-8"))
+    try:
+        return json.loads(data.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise CorruptSecretError("Secret data is corrupted or unreadable.")

@@ -1,4 +1,6 @@
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.exceptions import InvalidTag
+from errors import DecryptionError
 import secrets
 
 
@@ -14,11 +16,10 @@ def encrypt_data(key: bytes, plaintext: bytes) -> bytes:
 
 
 def decrypt_data(key: bytes, data: bytes) -> bytes:
-    """
-    Decrypt data using AES-GCM.
-    Expects nonce + ciphertext.
-    """
-    nonce = data[:12]
-    ciphertext = data[12:]
-    aesgcm = AESGCM(key)
-    return aesgcm.decrypt(nonce, ciphertext, None)
+    try:
+        nonce = data[:12]
+        ciphertext = data[12:]
+        aesgcm = AESGCM(key)
+        return aesgcm.decrypt(nonce, ciphertext, None)
+    except InvalidTag:
+        raise DecryptionError("Decryption failed. Wrong password or corrupted file.")
