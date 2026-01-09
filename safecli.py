@@ -2,7 +2,7 @@ from auth import setup_master_password, verify_master_password, _parse_meta
 from crypto_utils import decrypt_data, encrypt_data
 from input_utils import masked_input
 from secret_model import create_secret, deserialize_secret, serialize_secret
-from vault import delete_secret,initialize_vault, list_secret_names, secret_path
+from vault import delete_secret,initialize_vault, list_secret_names, secret_path, update_secret
 
 def print_menu():
     print("\nsafeCLI")
@@ -11,7 +11,8 @@ def print_menu():
     print("2. View secret")
     print("3. List secrets")
     print("4. Delete secret")
-    print("5. Exit")
+    print("5. Update secret")
+    print("6. Exit")
 
 def add_secret_flow(key):
     name = input("Secret name: ").strip()
@@ -68,6 +69,7 @@ def list_secrets_flow():
     print("\nStored secrets:")
     for s in secrets:
         print(f" - {s}")
+    input("\nPress Enter to return to the menu...")
 
 def delete_secret_flow(name: str):
     try:
@@ -92,6 +94,59 @@ def delete_secret_flow(name: str):
 
     except FileNotFoundError as e:
         print(f"❌ {e}")
+
+def update_secret_flow(key):
+    secrets = list_secret_names()
+
+    if not secrets:
+        print("No secrets stored.")
+        return
+
+    print("\nStored secrets:")
+    for s in secrets:
+        print(f" - {s}")
+
+    name = input("\nEnter secret name to update: ").strip().lower()
+
+    if name not in secrets:
+        print("❌ Secret not found.")
+        return
+
+    try:
+        # Load & decrypt existing secret
+        encrypted = secret_path(name).read_bytes()
+        plaintext = decrypt_data(key, encrypted)
+        secret = deserialize_secret(plaintext)
+
+        print("\nPress Enter to keep existing value.\n")
+
+        new_username = input(f"Username [{secret['username']}]: ").strip()
+        new_password = masked_input("Password [hidden]: ").strip()
+        new_notes = input(f"Notes [{secret['notes']}]: ").strip()
+
+        # Apply updates only if provided
+        if new_username:
+            secret["username"] = new_username
+        if new_password:
+            secret["password"] = new_password
+        if new_notes:
+            secret["notes"] = new_notes
+
+        confirm = input("\nConfirm update? (y/N): ").strip().lower()
+        if confirm != "y":
+            print("❌ Update cancelled.")
+            return
+
+        # Re-encrypt and overwrite
+        updated_data = serialize_secret(secret)
+        encrypted_updated = encrypt_data(key, updated_data)
+        update_secret(name, encrypted_updated)
+
+        print(f"✅ Secret '{name}' updated successfully.")
+
+    except Exception as e:
+        print(f"❌ Failed to update secret: {e}")
+
 
 def main():
     initialize_vault()
@@ -118,7 +173,9 @@ def main():
                 name = input("Enter the name of the secret to delete: ").strip()
                 delete_secret_flow(name)
             elif choice == "5":
-                print("👋 Exiting safeCLI.")
+                update_secret_flow(key) 
+            elif choice == "6":
+                print("👋 Exiting safeCLI. Goodbye!")
                 break
             else:
                 print("❌ Invalid choice.")

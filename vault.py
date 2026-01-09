@@ -45,3 +45,15 @@ def delete_secret(name: str):
         raise FileNotFoundError(f"No secret named '{name}' found.")
 
     path.unlink()
+
+def update_secret(name: str, data: bytes):
+    """
+    Update an existing secret with new encrypted data.
+    Raises FileNotFoundError if the secret does not exist.
+    """
+    path = secret_path(name)
+
+    if not path.exists():
+        raise FileNotFoundError(f"No secret named '{name}' found.")
+
+    path.write_bytes(data)
