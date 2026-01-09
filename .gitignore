@@ -1,0 +1,11 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Vault / encrypted data
+data/*
+!data/.gitkeep
+
+# OS junk
+.DS_Store
+Thumbs.db
