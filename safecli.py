@@ -2,7 +2,7 @@ from random import choice
 from auth import setup_master_password, verify_master_password, _parse_meta
 from crypto_utils import decrypt_data, encrypt_data
 from errors import SecretError
-from input_utils import masked_input
+from input_utils import secure_input
 from secret_model import create_secret, deserialize_secret, serialize_secret
 from vault import delete_secret,initialize_vault, list_secret_names, secret_path, update_secret
 
@@ -19,7 +19,7 @@ def print_menu():
 def add_secret_flow(key):
     name = input("Secret name: ").strip()
     username = input("Username: ").strip()
-    password = masked_input("Password: ")
+    password = secure_input("Password: ")
     notes = input("Notes (optional): ").strip()
 
     secret = create_secret(name, username, password, notes)
@@ -129,7 +129,7 @@ def update_secret_flow(key):
         print("\nPress Enter to keep existing value.\n")
 
         new_username = input(f"Username [{secret['username']}]: ").strip()
-        new_password = masked_input(
+        new_password = secure_input(
             "New password (leave empty to keep current): "
         ).strip()
         new_notes = input(f"Notes [{secret['notes']}]: ").strip()
